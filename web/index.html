@@ -160,7 +160,7 @@
             document.getElementById('info-clase').innerText = materiaActiva + " - " + grupoActivo;
             
             // Precarga de sonido para el celular
-            let precarga = new Audio('../beep.mp3');
+            let precarga = new Audio('../pitido.mp3');
             precarga.load();
 
             html5QrCode = new Html5Qrcode("lector");
@@ -179,7 +179,7 @@
                 if(!asist.includes(id)) {
                     asist.push(id); 
                     localStorage.setItem(key, JSON.stringify(asist));
-                    new Audio('../beep.mp3').play().catch(() => {});
+                    new Audio('../pitido.mp3').play().catch(() => {});
                     alert("✅ " + nombre);
                 } else {
                     alert("⚠️ ESTE CÓDIGO YA HA SIDO ESCANEADO:\n" + nombre);
