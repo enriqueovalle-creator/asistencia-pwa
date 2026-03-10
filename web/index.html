@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Asistencia Enrique PRO v4.0</title>
+    <link rel="icon" type="image/png" href="../escaner.png">
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root { --verde: #00ff00; --fondo: #000; --gris: #111; --azul-excel: #b4c7e7; --verde-asistencia: #e2f0d9; }
+        body { margin: 0; background-color: var(--fondo); color: #fff; font-family: 'Segoe UI', sans-serif; display: flex; flex-direction: column; align-items: center; height: 100vh; overflow: hidden; }
+        .oculto { display: none !important; }
+        
+        /* Splash Screen con tec1.jpg */
+        #splash { position: fixed; top: 0; left: 0; width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; background: #000; z-index: 1000; transition: opacity 0.5s; }
+        .logo { width: 120px; height: 120px; border: 4px solid var(--verde); border-radius: 20px; box-shadow: 0 0 20px var(--verde); animation: pulso 1.5s infinite; background: white; display: flex; justify-content: center; align-items: center; overflow: hidden; }
+        .logo img { width: 90%; height: 90%; object-fit: contain; }
+        @keyframes pulso { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+
+        /* Pantalla Bloqueo */
+        #pantalla-bloqueo { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; width: 100%; padding: 20px; }
+        .pin-input { font-size: 20px; letter-spacing: 5px; text-align: center; background: var(--gris); border: 2px solid var(--verde); color: var(--verde); margin-bottom: 20px; width: 280px; padding: 15px; border-radius: 10px; font-weight: bold; }
+        .teclado { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
+        .tecla { width: 70px; height: 70px; background: var(--gris); border: 1px solid var(--verde); color: var(--verde); border-radius: 50%; font-size: 24px; font-weight: bold; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+        .tecla:active { background: var(--verde); color: #000; }
+
+        .seccion { width: 100%; max-width: 500px; padding: 20px; text-align: center; box-sizing: border-box; height: 100vh; overflow-y: auto; }
+        .boton { background: var(--gris); color: var(--verde); border: 2px solid var(--verde); padding: 18px; margin: 10px 0; width: 100%; font-size: 18px; border-radius: 15px; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        
+        .contenedor-tabla { width: 100%; overflow-x: auto; background: white; border: 1px solid #000; padding: 5px; }
+        table { border-collapse: collapse; width: 100%; font-size: 11px; color: black; background: white; }
+        th, td { border: 1px solid #000; padding: 6px; text-align: center; }
+        .cabecera-azul { background-color: var(--azul-excel) !important; font-weight: bold; }
+        .cabecera-roja { background-color: #f8cbad !important; font-weight: bold; }
+        .col-nombre { text-align: left; padding-left: 8px; width: 200px; }
+        .fecha-header { writing-mode: vertical-lr; transform: rotate(180deg); padding: 8px 2px; }
+        .asistencia-si { background-color: var(--verde-asistencia) !important; font-weight: bold; color: #2e7d32; }
+        .col-faltas { font-weight: bold; }
+
+        .barra-acciones { display: flex; gap: 10px; margin: 15px 0; }
+        .btn-accion { flex: 1; padding: 15px; font-size: 14px; border-radius: 12px; border: none; font-weight: bold; cursor: pointer; color: white; }
+        #lector { width: 100%; border-radius: 20px; border: 2px solid #333; overflow: hidden; background: #000; }
+    </style>
+</head>
+<body>
+
+    <div id="splash">
+        <div class="logo"><img src="../tec1.jpg" alt="Logo"></div>
+    </div>
+
+    <div id="pantalla-bloqueo" class="oculto">
+        <h2 style="color:var(--verde)">ACCESO RESTRINGIDO</h2>
+        <input type="password" id="pin-display" class="pin-input" disabled placeholder="PIN 12 DÍGITOS">
+        <div class="teclado">
+            <div class="tecla" onclick="presionarTecla('1')">1</div><div class="tecla" onclick="presionarTecla('2')">2</div><div class="tecla" onclick="presionarTecla('3')">3</div>
+            <div class="tecla" onclick="presionarTecla('4')">4</div><div class="tecla" onclick="presionarTecla('5')">5</div><div class="tecla" onclick="presionarTecla('6')">6</div>
+            <div class="tecla" onclick="presionarTecla('7')">7</div><div class="tecla" onclick="presionarTecla('8')">8</div><div class="tecla" onclick="presionarTecla('9')">9</div>
+            <div class="tecla" style="border:none;"></div><div class="tecla" onclick="presionarTecla('0')">0</div><div class="tecla" onclick="borrarPin()" style="border-color: red; color: red;">C</div>
+        </div>
+    </div>
+
+    <div id="pantalla-seleccion" class="seccion oculto">
+        <h2 style="color:var(--verde)">Hola, Enrique</h2>
+        <p>Selecciona el grupo para hoy:</p>
+        <button class="boton" onclick="seleccionarGrupo('3A')">GRUPO 3A</button>
+        <button class="boton" onclick="seleccionarGrupo('3B')">GRUPO 3B</button>
+        <button style="margin-top:50px; color:#555; background:none; border:none;" onclick="cerrarSesion()">Cerrar Sesión (Bloquear)</button>
+    </div>
+
+    <div id="pantalla-materias" class="seccion oculto">
+        <h2 id="titulo-grupo" style="color:var(--verde)"></h2>
+        <div id="botones-materias"></div>
+        <button class="boton" style="background:#333; color:white; border-color:#888;" onclick="irAReportes()">HISTORIAL DE FALTAS</button>
+        <button style="margin-top:20px; color:#aaa; background:none; border:none;" onclick="location.reload()">← Volver</button>
+    </div>
+
+    <div id="pantalla-escaner" class="seccion oculto">
+        <h3 id="info-clase" style="color:var(--verde)"></h3>
+        <div id="lector"></div>
+        <button class="boton" style="background:#2e7d32; color:white; border:none; margin-top:20px;" onclick="cerrarPaseDeLista()">✅ FINALIZAR PASE DE LISTA</button>
+        <button class="boton" style="background:#cc0000; color:white; border:none;" onclick="location.reload()">CANCELAR</button>
+    </div>
+
+    <div id="pantalla-reporte" class="seccion oculto">
+        <h3 id="titulo-reporte" style="color:white"></h3>
+        <div id="captura-area" class="contenedor-tabla">
+            <table id="tabla-asistencia">
+                <thead>
+                    <tr class="cabecera-azul">
+                        <th>No.</th>
+                        <th class="col-nombre">NOMBRES</th>
+                        <th class="fecha-header" id="fecha-actual"></th>
+                        <th class="cabecera-roja">TOTAL FALTAS</th>
+                    </tr>
+                </thead>
+                <tbody id="cuerpo-tabla"></tbody>
+            </table>
+        </div>
+        <div class="barra-acciones">
+            <button class="btn-accion" style="background:#25D366;" onclick="compartirWhatsApp()">WhatsApp</button>
+            <button class="btn-accion" style="background:#3498db;" onclick="descargarImagen()">Guardar Foto</button>
+        </div>
+        <button class="boton" onclick="location.reload()">INICIO</button>
+    </div>
+
+    <script>
+        const PIN_CORRECTO = "401002795110";
+        let pinActual = "";
+        const alumnos3A = { "13A":"Aleman Rodriguez Carlos Alberto","23A":"Castorena Gallegos Denice Adabelle","33A":"Cortes Orenday Braulio Jose","43A":"Delgado Gallegos Victor Alejandro","53A":"Diosdado Zapata Dulce Maria","63A":"Dueñas Rodriguez Jesus","73A":"Esquivel Guardado Danna Paola","83A":"Fiscal Reyes Claudia Paola","93A":"Frausto Esparza Magaly","103A":"Hernandez Medina Hector Hugo","113A":"Jaramillo Nava Fernanda Emyleth","123A":"Juarez Sanchez Evelyn Anarely","133A":"Lopez Arriaga Jesus Israel","143A":"Mares Reyes Julio Cesar","153A":"Martinez Arias Ricardo Adrian","163A":"Medina Fiscal Candy","173A":"Montoya De Lira Hector Valentin","183A":"Ramos Chavez Raul Alejandro","193A":"Reyes Montoya Daren Said","203A":"Reyes Salas Cassandra Noemi","213A":"Rodriguez Almeyda Junior Alberto","223A":"Rodriguez Medina Camila Guadalupe","233A":"Silva Contreras Quetzaly Guadalupe","243A":"Silva Mendoza Dulce Guadalupe","253A":"Valenzuela Monreal Nieves Andrea","263A":"Zapata Chavez Ricardo","273A":"Zapata Jauregui Andres Guadalupe" };
+        const alumnos3B = { "13B":"Aguilar Zavala Jose Angel","23B":"Badillo Martinez Wiliam Angel","33B":"Badillo Rodriguez Flor De Cristal","43B":"Casillas Jaramillo Dulce Daniela","53B":"Castillo Mares Juan Francisco","63B":"Cruz Castillo Jose Ricardo","73B":"Cruz Frausto Anay","83B":"De Lira Rodriguez Juana Maria","93B":"Delgado Lomeli Camila","103B":"Garcia Flores Karla","113B":"Guzman Ramirez Wuendy Sugey","123B":"Hernandez Marmolejo Sarah Guadalupe","133B":"Lomeli Nava Jose Angel","143B":"Martinez Dueñas Juan Diego","153B":"Medina Araujo Lenny Yadiel","163B":"Medrano Ramos Alejandra Elizabeth","173B":"Monreal Diaz Orlando Yeshua","183B":"Monreal Rodriguez Jose Miguel","193B":"Monrreal Reina Alondra Guadalupe","203B":"Muñoz Cruz Brayan Ricardo","213B":"Muñoz Esquivel Evelyn Guadalupe","223B":"Muñoz Sierra Juan Carlos","233B":"Olvera Dueñas Kimberly","243B":"Ramirez Orenday Alejandro","253B":"Sierra Fiscal Alondra Itzel","263B":"Sierra Olvera Yaretzi Alejandra","273B":"Zapata Ramirez Nayeli Anabel" };
+
+        let grupoActivo = ""; let materiaActiva = ""; let html5QrCode;
+
+        window.onload = function() {
+            const acceso = localStorage.getItem('autorizado');
+            setTimeout(() => {
+                document.getElementById('splash').style.opacity = "0";
+                setTimeout(() => {
+                    document.getElementById('splash').classList.add('oculto');
+                    if (acceso === 'true') document.getElementById('pantalla-seleccion').classList.remove('oculto');
+                    else document.getElementById('pantalla-bloqueo').classList.remove('oculto');
+                }, 500);
+            }, 1500);
+        };
+
+        function presionarTecla(n) {
+            if(pinActual.length < 12) {
+                pinActual += n; document.getElementById('pin-display').value = "•".repeat(pinActual.length);
+                if(pinActual.length === 12) {
+                    if(pinActual === PIN_CORRECTO) { localStorage.setItem('autorizado', 'true'); location.reload(); }
+                    else { alert("PIN INCORRECTO"); borrarPin(); }
+                }
+            }
+        }
+        function borrarPin() { pinActual = ""; document.getElementById('pin-display').value = ""; }
+        function cerrarSesion() { localStorage.removeItem('autorizado'); location.reload(); }
+
+        function seleccionarGrupo(g) { 
+            grupoActivo = g; 
+            document.getElementById('pantalla-seleccion').classList.add('oculto'); 
+            document.getElementById('pantalla-materias').classList.remove('oculto'); 
+            document.getElementById('titulo-grupo').innerText = "GRUPO " + g; 
+            
+            let htmlMaterias = "";
+            if(g === '3A') {
+                htmlMaterias = `<button class="boton" onclick="abrirCamara('Informática')">Informática</button>
+                                <button class="boton" onclick="abrirCamara('Ed. Física')">Educación Física</button>`;
+            } else {
+                htmlMaterias = `<button class="boton" onclick="abrirCamara('Informática')">Informática</button>
+                                <button class="boton" onclick="abrirCamara('FCE')">FCE</button>`;
+            }
+            document.getElementById('botones-materias').innerHTML = htmlMaterias;
+        }
+        
+        function abrirCamara(m) {
+            materiaActiva = m; 
+            document.getElementById('pantalla-materias').classList.add('oculto'); 
+            document.getElementById('pantalla-escaner').classList.remove('oculto');
+            document.getElementById('info-clase').innerText = materiaActiva + " - " + grupoActivo;
+            
+            // Precarga de sonido para el celular
+            let precarga = new Audio('../beep.mp3');
+            precarga.load();
+
+            html5QrCode = new Html5Qrcode("lector");
+            html5QrCode.start({ facingMode: "environment" }, { fps: 15, qrbox: 250 }, (id) => registrar(id));
+        }
+
+        function registrar(idLimpio) {
+            let id = idLimpio.trim(); 
+            const nombre = (grupoActivo === "3A") ? alumnos3A[id] : alumnos3B[id];
+            
+            if (nombre) {
+                let hoy = new Date().toLocaleDateString();
+                let key = `asist_${grupoActivo}_${hoy}`;
+                let asist = JSON.parse(localStorage.getItem(key) || "[]");
+                
+                if(!asist.includes(id)) {
+                    asist.push(id); 
+                    localStorage.setItem(key, JSON.stringify(asist));
+                    new Audio('../beep.mp3').play().catch(() => {});
+                    alert("✅ " + nombre);
+                } else {
+                    alert("⚠️ ESTE CÓDIGO YA HA SIDO ESCANEADO:\n" + nombre);
+                }
+            } else {
+                alert("❌ ALUMNO NO PERTENECE A " + grupoActivo);
+            }
+        }
+
+        function cerrarPaseDeLista() {
+            if(confirm("¿Cerrar pase de lista y ver reporte?")) {
+                if(html5QrCode) { html5QrCode.stop().then(() => irAReportes()).catch(() => irAReportes()); }
+                else irAReportes();
+            }
+        }
+
+        function irAReportes() {
+            document.getElementById('pantalla-materias').classList.add('oculto'); 
+            document.getElementById('pantalla-escaner').classList.add('oculto');
+            document.getElementById('pantalla-reporte').classList.remove('oculto');
+            let hoy = new Date().toLocaleDateString(); 
+            document.getElementById('fecha-actual').innerText = hoy;
+            document.getElementById('titulo-reporte').innerText = "REPORTE " + grupoActivo;
+            const lista = (grupoActivo === "3A") ? alumnos3A : alumnos3B;
+            let asistHoy = JSON.parse(localStorage.getItem(`asist_${grupoActivo}_${hoy}`) || "[]");
+            let todasLasFechas = Object.keys(localStorage).filter(key => key.startsWith(`asist_${grupoActivo}_`));
+            let html = ""; let i = 1; let riesgos = [];
+            for (let id in lista) {
+                let faltas = 0;
+                todasLasFechas.forEach(k => { if(!JSON.parse(localStorage.getItem(k)).includes(id)) faltas++; });
+                let check = asistHoy.includes(id);
+                let alerta = faltas >= 3 ? 'style="background:#ff0000; color:white;"' : '';
+                if(faltas >= 3) riesgos.push(lista[id]);
+                html += `<tr><td>${i++}</td><td class="col-nombre">${lista[id]}</td><td class="${check?'asistencia-si':''}">${check?'X':''}</td><td class="col-faltas" ${alerta}>${faltas}</td></tr>`;
+            }
+            document.getElementById('cuerpo-tabla').innerHTML = html;
+            if(riesgos.length > 0) setTimeout(() => alert("⚠️ ALUMNOS CON 3+ FALTAS:\n" + riesgos.join("\n")), 600);
+        }
+
+        function compartirWhatsApp() {
+            let hoy = new Date().toLocaleDateString();
+            const lista = (grupoActivo === "3A") ? alumnos3A : alumnos3B;
+            let asistHoy = JSON.parse(localStorage.getItem(`asist_${grupoActivo}_${hoy}`) || "[]");
+            let mensaje = `*ASISTENCIA ${grupoActivo}*\n📅 ${hoy}\n\n`;
+            for (let id in lista) { mensaje += (asistHoy.includes(id) ? "✅ " : "❌ ") + lista[id] + "\n"; }
+            window.open(`https://wa.me/?text=${encodeURIComponent(mensaje)}`);
+        }
+
+        function descargarImagen() {
+            html2canvas(document.getElementById("captura-area")).then(canvas => {
+                let link = document.createElement('a');
+                link.download = `Asistencia_${grupoActivo}_${new Date().toLocaleDateString()}.png`;
+                link.href = canvas.toDataURL(); link.click();
+            });
+        }
+    </script>
+</body>
+</html>
